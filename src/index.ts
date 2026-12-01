@@ -489,6 +489,46 @@ async function tambahData(): Promise<void> {
     cetakRincian(dataBaru);
 }
 
+// Membaca teks dan mengulang pertanyaan sampai pengguna mengisi sesuatu.
+async function bacaTeksWajib(pertanyaan: string): Promise<string> {
+    let hasil: string = "";
+    let valid: boolean = false;
+    while (!valid) {
+        hasil = (await tanya(pertanyaan)).trim();
+        if (hasil === "") {
+            console.log("  [!] Input tidak boleh kosong. Silakan ulangi.");
+        } else {
+            valid = true;
+        }
+    }
+    return hasil;
+}
+
+// Menyeragamkan ID yang diketik pengguna: "ptk-1", "1", dan "001" menjadi "PTK-001".
+function normalisasiId(teks: string): string {
+    const bersih: string = teks.trim().toUpperCase();
+    const cocok: RegExpMatchArray | null = bersih.match(/^(?:PTK-?)?(\d+)$/);
+    if (cocok !== null && cocok[1] !== undefined) {
+        return "PTK-" + cocok[1].padStart(3, "0");
+    }
+    return bersih; // pola tidak dikenali, dikembalikan apa adanya
+}
+
+// Meminta pengguna mengetik ID, lalu mengembalikannya dalam format baku.
+async function mintaIdPengguna(pertanyaan: string): Promise<string> {
+    const teks: string = await bacaTeksWajib(pertanyaan);
+    return normalisasiId(teks);
+}
+
+// Memeriksa apakah array masih kosong dan mencetak pesan khusus jika kosong.
+function dataKosong(): boolean {
+    if (daftarPenitipan.length === 0) {
+        console.log("  [!] Data masih kosong. Silakan tambah data melalui menu 1.");
+        return true;
+    }
+    return false;
+}
+
 function tampilBanner(): void {
     console.log("=".repeat(60));
     console.log("   SISTEM MANAJEMEN PENITIPAN KUCING");
