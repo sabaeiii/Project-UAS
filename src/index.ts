@@ -562,19 +562,10 @@ async function jalankanMenu(): Promise<void> {
                 await tambahData();
                 break;
             case "2":
-                daftarPenitipan.forEach((data: DataPenitipan): void => {
-                    cetakRincian(data);
-                });
+                tampilSemuaData();
                 break;
             case "3":
-                // toUpperCase digunakan agar "ptk-001" tetap ditemukan
-                const cariId: string = (await tanya("Masukkan ID Penitipan (contoh PTK-001): ")).trim().toUpperCase();
-                const ditemukan: DataPenitipan | undefined = daftarPenitipan.find((d: DataPenitipan) => d.id === cariId);
-                if (ditemukan) {
-                    cetakRincian(ditemukan);
-                } else {
-                    console.log("  [!] Data dengan ID " + cariId + " tidak ditemukan.");
-                }
+                await tampilDetailData();
                 break;
             case "4":
                 fiturBelumTersedia("Ubah Data (Update)", 5);
