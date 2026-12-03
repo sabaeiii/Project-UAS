@@ -368,6 +368,68 @@ async function tampilDetailData(): Promise<void> {
     }
 }
 
+// Fitur Update: mengubah data berdasarkan ID. Enter pada kolom mana pun berarti kolom itu tidak diubah.
+async function ubahData(): Promise<void> {
+    console.log("\n=== UBAH DATA PENITIPAN (UPDATE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa diubah
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan diubah"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const lama: DataPenitipan | undefined = daftarPenitipan[indeks]; // data lama berdasarkan indeks
+    if (lama === undefined) {
+        return; // pengaman tipe data: elemen array bisa bertipe undefined
+    }
+
+    console.log("\nData saat ini:");
+    cetakRincian(lama); // nilai lama ditampilkan sebelum diubah
+    console.log("Tekan Enter pada kolom yang tidak ingin diubah.\n");
+
+    // Setiap kolom ditanyakan dengan nilai lama sebagai bawaan, validasi tetap berlaku.
+    const nama: string = await bacaNama(buatLabel("Nama pemilik [" + lama.namaPemilik + "]"), lama.namaPemilik);
+    const jumlah: number = await bacaAngka(buatLabel("Jumlah kucing [" + lama.jumlahKucing + "] (1-" + MAKS_KUCING + ")"), 1, MAKS_KUCING, lama.jumlahKucing);
+    const lamaHari: number = await bacaAngka(buatLabel("Lama penitipan [" + lama.lamaPenitipan + "] (1-" + MAKS_HARI + ")"), 1, MAKS_HARI, lama.lamaPenitipan);
+    tampilPilihanMakanan();
+    const makanan: number = await bacaAngka(buatLabel("Pilih makanan [" + lama.pilihanMakanan + "] (1-" + JUMLAH_PILIHAN_MAKANAN + ")"), 1, JUMLAH_PILIHAN_MAKANAN, lama.pilihanMakanan);
+    tampilPilihanLayanan();
+    const layanan: number = await bacaAngka(buatLabel("Pilih layanan [" + lama.pilihanLayanan + "] (1-" + JUMLAH_PILIHAN_LAYANAN + ")"), 1, JUMLAH_PILIHAN_LAYANAN, lama.pilihanLayanan);
+    const sudahDiambil: boolean = await bacaYaTidak(buatLabel("Sudah diambil? (Y/N) [" + (lama.sudahDiambil ? "Y" : "N") + "]"), lama.sudahDiambil);
+
+    // Memeriksa apakah ada kolom yang benar-benar berubah (operator !== digabung ||).
+    const adaPerubahan: boolean =
+        nama !== lama.namaPemilik ||
+        jumlah !== lama.jumlahKucing ||
+        lamaHari !== lama.lamaPenitipan ||
+        makanan !== lama.pilihanMakanan ||
+        layanan !== lama.pilihanLayanan ||
+        sudahDiambil !== lama.sudahDiambil;
+
+    if (!adaPerubahan) {
+        console.log("\n[Info] Tidak ada perubahan data."); // semua kolom dilewati atau sama dengan nilai lama
+        return;
+    }
+
+    // Objek baru dibuat dari data lama (spread), lalu kolom yang berubah ditimpa; ID tetap sama.
+    const dataBaru: DataPenitipan = {
+        ...lama,
+        namaPemilik: nama,
+        jumlahKucing: jumlah,
+        lamaPenitipan: lamaHari,
+        pilihanMakanan: makanan,
+        pilihanLayanan: layanan,
+        sudahDiambil: sudahDiambil
+    };
+    daftarPenitipan[indeks] = dataBaru; // mengganti data lama pada posisi indeks yang sama
+    console.log("\n[OK] Data dengan ID " + dataBaru.id + " berhasil diubah.");
+    cetakRincian(dataBaru); // tampilkan hasil setelah diubah
+}
+
 // Data awal, input, validasi, dan menu utama
 
 // Data awal disimpan di memori (belum menggunakan database).
