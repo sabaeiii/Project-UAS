@@ -212,7 +212,33 @@ function hitungRincian(data: DataPenitipan): RincianBiaya {
         dapatDiskon: dapatDiskon
     };
 }
-
+// Fitur Delete: menghapus data berdasarkan ID setelah konfirmasi Y/N (memakai findIndex dan splice).
+async function hapusData(): Promise<void> {
+    console.log("\n=== HAPUS DATA PENITIPAN (DELETE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa dihapus
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan dihapus"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const target: DataPenitipan | undefined = daftarPenitipan[indeks]; // data yang akan dihapus
+    if (target !== undefined) {
+        console.log("\nData yang akan dihapus:");
+        cetakRincian(target); // perlihatkan data agar pengguna yakin
+        const yakin: boolean = await bacaYaTidak(buatLabel("Yakin menghapus data ini? (Y/N)")); // konfirmasi wajib dijawab
+        if (yakin) {
+            daftarPenitipan.splice(indeks, 1); // splice membuang 1 elemen mulai dari posisi indeks
+            console.log("\n[OK] Data dengan ID " + idCari + " berhasil dihapus. Sisa data: " + daftarPenitipan.length + ".");
+        } else {
+            console.log("\n[Info] Penghapusan dibatalkan. Data tidak diubah.");
+        }
+    }
+}
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
