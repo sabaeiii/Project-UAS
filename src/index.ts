@@ -212,7 +212,33 @@ function hitungRincian(data: DataPenitipan): RincianBiaya {
         dapatDiskon: dapatDiskon
     };
 }
-
+// Fitur Delete: menghapus data berdasarkan ID setelah konfirmasi Y/N (memakai findIndex dan splice).
+async function hapusData(): Promise<void> {
+    console.log("\n=== HAPUS DATA PENITIPAN (DELETE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa dihapus
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan dihapus"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const target: DataPenitipan | undefined = daftarPenitipan[indeks]; // data yang akan dihapus
+    if (target !== undefined) {
+        console.log("\nData yang akan dihapus:");
+        cetakRincian(target); // perlihatkan data agar pengguna yakin
+        const yakin: boolean = await bacaYaTidak(buatLabel("Yakin menghapus data ini? (Y/N)")); // konfirmasi wajib dijawab
+        if (yakin) {
+            daftarPenitipan.splice(indeks, 1); // splice membuang 1 elemen mulai dari posisi indeks
+            console.log("\n[OK] Data dengan ID " + idCari + " berhasil dihapus. Sisa data: " + daftarPenitipan.length + ".");
+        } else {
+            console.log("\n[Info] Penghapusan dibatalkan. Data tidak diubah.");
+        }
+    }
+}
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -288,83 +314,6 @@ function tampilPilihanLayanan(): void {
     console.log("Pilihan Layanan (harga per kucing):");
     for (let nomor: number = 1; nomor <= JUMLAH_PILIHAN_LAYANAN; nomor++) {
         console.log("  " + nomor + ". " + ambilNamaLayanan(nomor) + " (" + formatRupiah(ambilHargaLayanan(nomor)) + ")");
-    }
-}
-
-// Memotong teks yang terlalu panjang agar kolom tabel tetap lurus.
-function potongTeks(teks: string, panjangMaks: number): string {
-    if (teks.length > panjangMaks) {
-        return teks.slice(0, panjangMaks - 2) + "..";
-    }
-    return teks;
-}
-
-// Mencetak array data dalam bentuk tabel dengan perulangan for.
-function cetakTabel(daftar: DataPenitipan[]): void {
-    const judul: string = "No ".padEnd(3) + " | " + "ID".padEnd(7) + " | " + "Nama Pemilik".padEnd(18) + " | " + "Kucing" + " | " + "Hari" + " | " + "Total Bayar".padStart(15) + " | " + "Status";
-    console.log(judul);
-    console.log("-".repeat(judul.length + 7));
-    for (let i: number = 0; i < daftar.length; i++) {
-        const data: DataPenitipan | undefined = daftar[i]; // bertipe undefined jika indeks di luar array
-        if (data === undefined) {
-            continue;
-        }
-        const rincian: RincianBiaya = hitungRincian(data);
-        const baris: string =
-            String(i + 1).padEnd(3) + " | " +
-            data.id.padEnd(7) + " | " +
-            potongTeks(data.namaPemilik, 18).padEnd(18) + " | " +
-            String(data.jumlahKucing).padStart(6) + " | " +
-            String(data.lamaPenitipan).padStart(4) + " | " +
-            formatRupiah(rincian.totalBayar).padStart(15) + " | " +
-            teksStatus(data);
-        console.log(baris);
-    }
-    console.log("-".repeat(judul.length + 7));
-}
-
-// Mencetak ringkasan jumlah data, jumlah kucing, data yang masih dititipkan, dan total tagihan.
-function cetakRingkasan(daftar: DataPenitipan[]): void {
-    let totalKucing: number = 0;
-    for (const data of daftar) {
-        totalKucing += data.jumlahKucing;
-    }
-    const totalTagihan: number = daftar.reduce((jumlah: number, data: DataPenitipan): number => jumlah + hitungRincian(data).totalBayar, 0);
-    const masihDititipkan: number = daftar.filter((data: DataPenitipan): boolean => !data.sudahDiambil).length;
-    cetakBaris("Jumlah data", daftar.length + " data");
-    cetakBaris("Total kucing", totalKucing + " ekor");
-    cetakBaris("Masih dititipkan", masihDititipkan + " data");
-    cetakBaris("Total tagihan", formatRupiah(totalTagihan));
-}
-
-// Fitur Read: menampilkan seluruh data dalam tabel beserta ringkasannya.
-function tampilSemuaData(): void {
-    console.log("\n=== DAFTAR SEMUA DATA PENITIPAN (READ) ===");
-    if (dataKosong()) {
-        return; // pesan data kosong sudah dicetak
-    }
-    cetakTabel(daftarPenitipan);
-    cetakRingkasan(daftarPenitipan);
-}
-
-// Fitur Read: menampilkan detail satu data berdasarkan ID.
-async function tampilDetailData(): Promise<void> {
-    console.log("\n=== DETAIL DATA BERDASARKAN ID (READ) ===");
-    if (dataKosong()) {
-        return;
-    }
-    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID (PTK-001 atau 1)"));
-    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
-    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
-    if (indeks === -1) {
-        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
-        return;
-    }
-    // find mengembalikan objek data yang cocok, atau undefined jika tidak ada
-    const ditemukan: DataPenitipan | undefined = daftarPenitipan.find((data: DataPenitipan): boolean => data.id === idCari);
-    if (ditemukan !== undefined) {
-        console.log("  Data ke-" + (indeks + 1) + " dari " + daftarPenitipan.length + " data.");
-        cetakRincian(ditemukan);
     }
 }
 
@@ -489,46 +438,6 @@ async function tambahData(): Promise<void> {
     cetakRincian(dataBaru);
 }
 
-// Membaca teks dan mengulang pertanyaan sampai pengguna mengisi sesuatu.
-async function bacaTeksWajib(pertanyaan: string): Promise<string> {
-    let hasil: string = "";
-    let valid: boolean = false;
-    while (!valid) {
-        hasil = (await tanya(pertanyaan)).trim();
-        if (hasil === "") {
-            console.log("  [!] Input tidak boleh kosong. Silakan ulangi.");
-        } else {
-            valid = true;
-        }
-    }
-    return hasil;
-}
-
-// Menyeragamkan ID yang diketik pengguna: "ptk-1", "1", dan "001" menjadi "PTK-001".
-function normalisasiId(teks: string): string {
-    const bersih: string = teks.trim().toUpperCase();
-    const cocok: RegExpMatchArray | null = bersih.match(/^(?:PTK-?)?(\d+)$/);
-    if (cocok !== null && cocok[1] !== undefined) {
-        return "PTK-" + cocok[1].padStart(3, "0");
-    }
-    return bersih; // pola tidak dikenali, dikembalikan apa adanya
-}
-
-// Meminta pengguna mengetik ID, lalu mengembalikannya dalam format baku.
-async function mintaIdPengguna(pertanyaan: string): Promise<string> {
-    const teks: string = await bacaTeksWajib(pertanyaan);
-    return normalisasiId(teks);
-}
-
-// Memeriksa apakah array masih kosong dan mencetak pesan khusus jika kosong.
-function dataKosong(): boolean {
-    if (daftarPenitipan.length === 0) {
-        console.log("  [!] Data masih kosong. Silakan tambah data melalui menu 1.");
-        return true;
-    }
-    return false;
-}
-
 function tampilBanner(): void {
     console.log("=".repeat(60));
     console.log("   SISTEM MANAJEMEN PENITIPAN KUCING");
@@ -562,10 +471,19 @@ async function jalankanMenu(): Promise<void> {
                 await tambahData();
                 break;
             case "2":
-                tampilSemuaData();
+                daftarPenitipan.forEach((data: DataPenitipan): void => {
+                    cetakRincian(data);
+                });
                 break;
             case "3":
-                await tampilDetailData();
+                // toUpperCase digunakan agar "ptk-001" tetap ditemukan
+                const cariId: string = (await tanya("Masukkan ID Penitipan (contoh PTK-001): ")).trim().toUpperCase();
+                const ditemukan: DataPenitipan | undefined = daftarPenitipan.find((d: DataPenitipan) => d.id === cariId);
+                if (ditemukan) {
+                    cetakRincian(ditemukan);
+                } else {
+                    console.log("  [!] Data dengan ID " + cariId + " tidak ditemukan.");
+                }
                 break;
             case "4":
                 fiturBelumTersedia("Ubah Data (Update)", 5);
