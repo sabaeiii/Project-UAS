@@ -213,6 +213,34 @@ function hitungRincian(data: DataPenitipan): RincianBiaya {
     };
 }
 
+// Fitur Delete: menghapus data berdasarkan ID setelah konfirmasi Y/N (memakai findIndex dan splice).
+async function hapusData(): Promise<void> {
+    console.log("\n=== HAPUS DATA PENITIPAN (DELETE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa dihapus
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan dihapus"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const target: DataPenitipan | undefined = daftarPenitipan[indeks]; // data yang akan dihapus
+    if (target !== undefined) {
+        console.log("\nData yang akan dihapus:");
+        cetakRincian(target); // perlihatkan data agar pengguna yakin
+        const yakin: boolean = await bacaYaTidak(buatLabel("Yakin menghapus data ini? (Y/N)")); // konfirmasi wajib dijawab
+        if (yakin) {
+            daftarPenitipan.splice(indeks, 1); // splice membuang 1 elemen mulai dari posisi indeks
+            console.log("\n[OK] Data dengan ID " + idCari + " berhasil dihapus. Sisa data: " + daftarPenitipan.length + ".");
+        } else {
+            console.log("\n[Info] Penghapusan dibatalkan. Data tidak diubah.");
+        }
+    }
+}
+
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -368,6 +396,68 @@ async function tampilDetailData(): Promise<void> {
     }
 }
 
+// Fitur Update: mengubah data berdasarkan ID. Enter pada kolom mana pun berarti kolom itu tidak diubah.
+async function ubahData(): Promise<void> {
+    console.log("\n=== UBAH DATA PENITIPAN (UPDATE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa diubah
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan diubah"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const lama: DataPenitipan | undefined = daftarPenitipan[indeks]; // data lama berdasarkan indeks
+    if (lama === undefined) {
+        return; // pengaman tipe data: elemen array bisa bertipe undefined
+    }
+
+    console.log("\nData saat ini:");
+    cetakRincian(lama); // nilai lama ditampilkan sebelum diubah
+    console.log("Tekan Enter pada kolom yang tidak ingin diubah.\n");
+
+    // Setiap kolom ditanyakan dengan nilai lama sebagai bawaan, validasi tetap berlaku.
+    const nama: string = await bacaNama(buatLabel("Nama pemilik [" + lama.namaPemilik + "]"), lama.namaPemilik);
+    const jumlah: number = await bacaAngka(buatLabel("Jumlah kucing [" + lama.jumlahKucing + "] (1-" + MAKS_KUCING + ")"), 1, MAKS_KUCING, lama.jumlahKucing);
+    const lamaHari: number = await bacaAngka(buatLabel("Lama penitipan [" + lama.lamaPenitipan + "] (1-" + MAKS_HARI + ")"), 1, MAKS_HARI, lama.lamaPenitipan);
+    tampilPilihanMakanan();
+    const makanan: number = await bacaAngka(buatLabel("Pilih makanan [" + lama.pilihanMakanan + "] (1-" + JUMLAH_PILIHAN_MAKANAN + ")"), 1, JUMLAH_PILIHAN_MAKANAN, lama.pilihanMakanan);
+    tampilPilihanLayanan();
+    const layanan: number = await bacaAngka(buatLabel("Pilih layanan [" + lama.pilihanLayanan + "] (1-" + JUMLAH_PILIHAN_LAYANAN + ")"), 1, JUMLAH_PILIHAN_LAYANAN, lama.pilihanLayanan);
+    const sudahDiambil: boolean = await bacaYaTidak(buatLabel("Sudah diambil? (Y/N) [" + (lama.sudahDiambil ? "Y" : "N") + "]"), lama.sudahDiambil);
+
+    // Memeriksa apakah ada kolom yang benar-benar berubah (operator !== digabung ||).
+    const adaPerubahan: boolean =
+        nama !== lama.namaPemilik ||
+        jumlah !== lama.jumlahKucing ||
+        lamaHari !== lama.lamaPenitipan ||
+        makanan !== lama.pilihanMakanan ||
+        layanan !== lama.pilihanLayanan ||
+        sudahDiambil !== lama.sudahDiambil;
+
+    if (!adaPerubahan) {
+        console.log("\n[Info] Tidak ada perubahan data."); // semua kolom dilewati atau sama dengan nilai lama
+        return;
+    }
+
+    // Objek baru dibuat dari data lama (spread), lalu kolom yang berubah ditimpa; ID tetap sama.
+    const dataBaru: DataPenitipan = {
+        ...lama,
+        namaPemilik: nama,
+        jumlahKucing: jumlah,
+        lamaPenitipan: lamaHari,
+        pilihanMakanan: makanan,
+        pilihanLayanan: layanan,
+        sudahDiambil: sudahDiambil
+    };
+    daftarPenitipan[indeks] = dataBaru; // mengganti data lama pada posisi indeks yang sama
+    console.log("\n[OK] Data dengan ID " + dataBaru.id + " berhasil diubah.");
+    cetakRincian(dataBaru); // tampilkan hasil setelah diubah
+}
+
 // Data awal, input, validasi, dan menu utama
 
 // Data awal disimpan di memori (belum menggunakan database).
@@ -406,12 +496,16 @@ function buatLabel(teks: string): string {
 }
 
 // Membaca nama pemilik dan mengulang sampai input valid.
-async function bacaNama(pertanyaan: string): Promise<string> {
+// nilaiLama dipakai saat Update: jika diisi, menekan Enter berarti nama tidak diubah.
+async function bacaNama(pertanyaan: string, nilaiLama: string | null = null): Promise<string> {
     let hasil: string = "";
     let valid: boolean = false;
     while (!valid) {
         const teks: string = (await tanya(pertanyaan)).trim().replace(/\s+/g, " "); // spasi berlebih dirapikan
-        if (teks === "") {
+        if (teks === "" && nilaiLama !== null) {
+            hasil = nilaiLama; // pada Update, Enter berarti nama tidak diubah
+            valid = true;
+        } else if (teks === "") {
             console.log("  [!] Nama tidak boleh kosong.");
         } else if (teks.length < 2 || teks.length > 30) {
             console.log("  [!] Nama harus terdiri dari 2 sampai 30 karakter.");
@@ -426,13 +520,17 @@ async function bacaNama(pertanyaan: string): Promise<string> {
 }
 
 // Membaca bilangan bulat dalam rentang minimal sampai maksimal dan mengulang sampai input valid.
-async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number): Promise<number> {
+// nilaiBawaan dipakai saat Update: jika diisi, menekan Enter berarti memakai nilai lama.
+async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number, nilaiBawaan: number | null = null): Promise<number> {
     let hasil: number = 0;
     let valid: boolean = false;
     while (!valid) {
         const teks: string = (await tanya(pertanyaan)).trim();
         const angka: number = Number(teks); // bernilai NaN jika teks bukan angka
-        if (teks === "") {
+        if (teks === "" && nilaiBawaan !== null) {
+            hasil = nilaiBawaan; // Enter berarti memakai nilai lama
+            valid = true;
+        } else if (teks === "") {
             console.log("  [!] Input tidak boleh kosong.");
         } else if (Number.isNaN(angka) || !/^-?\d+(\.\d+)?$/.test(teks)) {
             console.log("  [!] \"" + teks + "\" bukan angka yang valid.");
@@ -448,6 +546,30 @@ async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number):
         }
     }
     return hasil;
+}
+
+// Membaca jawaban Y/N dan mengulang sampai jawaban valid.
+// nilaiBawaan dipakai saat Update (Enter = nilai lama); jika null, jawaban wajib diisi (konfirmasi Delete).
+async function bacaYaTidak(pertanyaan: string, nilaiBawaan: boolean | null = null): Promise<boolean> {
+    let jawaban: boolean = false;
+    let valid: boolean = false;
+    do {
+        // do...while: pertanyaan minimal ditanyakan satu kali
+        const teks: string = (await tanya(pertanyaan)).trim().toLowerCase(); // huruf kecil agar tidak sensitif huruf besar/kecil
+        if (teks === "y" || teks === "ya") {
+            jawaban = true;
+            valid = true;
+        } else if (teks === "n" || teks === "tidak") {
+            jawaban = false;
+            valid = true;
+        } else if (teks === "" && nilaiBawaan !== null) {
+            jawaban = nilaiBawaan; // Enter berarti memakai nilai bawaan
+            valid = true;
+        } else {
+            console.log("  [!] Jawab dengan Y (ya) atau N (tidak).");
+        }
+    } while (!valid); // ulangi selama jawaban belum valid
+    return jawaban;
 }
 
 // Membuat ID baru (PTK-007, PTK-008, dan seterusnya). Jika ID sudah dipakai, nomor dinaikkan lagi.
@@ -568,10 +690,10 @@ async function jalankanMenu(): Promise<void> {
                 await tampilDetailData();
                 break;
             case "4":
-                fiturBelumTersedia("Ubah Data (Update)", 5);
+                await ubahData();
                 break;
             case "5":
-                fiturBelumTersedia("Hapus Data (Delete)", 5);
+                await hapusData();
                 break;
             case "6":
                 fiturBelumTersedia("Cari Data (Search)", 6);
