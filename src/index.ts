@@ -355,12 +355,16 @@ function buatLabel(teks: string): string {
 }
 
 // Membaca nama pemilik dan mengulang sampai input valid.
-async function bacaNama(pertanyaan: string): Promise<string> {
+// nilaiLama dipakai saat Update: jika diisi, menekan Enter berarti nama tidak diubah.
+async function bacaNama(pertanyaan: string): nilaiLama: string | null = null): promise<string> .{
     let hasil: string = "";
     let valid: boolean = false;
     while (!valid) {
         const teks: string = (await tanya(pertanyaan)).trim().replace(/\s+/g, " "); // spasi berlebih dirapikan
-        if (teks === "") {
+        if (teks === "" && nilaiLama !== null) {
+            hasil = nilaiLama; // pada Update, Enter berarti nama tidak diubah
+            valid = true;
+        } else if (teks === "") {
             console.log("  [!] Nama tidak boleh kosong.");
         } else if (teks.length < 2 || teks.length > 30) {
             console.log("  [!] Nama harus terdiri dari 2 sampai 30 karakter.");
@@ -375,13 +379,17 @@ async function bacaNama(pertanyaan: string): Promise<string> {
 }
 
 // Membaca bilangan bulat dalam rentang minimal sampai maksimal dan mengulang sampai input valid.
+// nilaiBawaan dipakai saat Update: jika diisi, menekan Enter berarti memakai nilai lama.
 async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number): Promise<number> {
     let hasil: number = 0;
     let valid: boolean = false;
     while (!valid) {
         const teks: string = (await tanya(pertanyaan)).trim();
         const angka: number = Number(teks); // bernilai NaN jika teks bukan angka
-        if (teks === "") {
+        if (teks === "" && nilaiBawaan !== null) {
+            hasil = nilaiBawaan; // Enter berarti memakai nilai lam
+            valid = true;
+        } else if (teks === "") {
             console.log("  [!] Input tidak boleh kosong.");
         } else if (Number.isNaN(angka) || !/^-?\d+(\.\d+)?$/.test(teks)) {
             console.log("  [!] \"" + teks + "\" bukan angka yang valid.");
@@ -397,6 +405,29 @@ async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number):
         }
     }
     return hasil;
+
+// Membaca jawaban Y/N dan mengulang sampai jawaban valid.
+// nilaiBawaan dipakai saat Update (Enter = nilai lama); jika null, jawaban wajib diisi (konfirmasi Delete).
+async function bacaYaTidak(pertanyaan: string, nilaiBawaan: boolean | null = null): Promise<boolean> {
+    let jawaban: boolean = false;
+    let valid: boolean = false;
+    do {
+        // do...while: pertanyaan minimal ditanyakan satu kali
+        const teks: string = (await tanya(pertanyaan)).trim().toLowerCase(); // huruf kecil agar tidak sensitif huruf besar/kecil
+        if (teks === "y" || teks === "ya") {
+            jawaban = true;
+            valid = true;
+        } else if (teks === "n" || teks === "tidak") {
+            jawaban = false;
+            valid = true;
+        } else if (teks === "" && nilaiBawaan !== null) {
+            jawaban = nilaiBawaan; // Enter berarti memakai nilai bawaan
+            valid = true;
+        } else {
+            console.log("  [!] Jawab dengan Y (ya) atau N (tidak).");
+        }
+    } while (!valid); // ulangi selama jawaban belum valid
+    return jawaban;
 }
 
 // Membuat ID baru (PTK-007, PTK-008, dan seterusnya). Jika ID sudah dipakai, nomor dinaikkan lagi.
@@ -486,10 +517,10 @@ async function jalankanMenu(): Promise<void> {
                 }
                 break;
             case "4":
-                fiturBelumTersedia("Ubah Data (Update)", 5);
+                await ubahData() ;
                 break;
             case "5":
-                fiturBelumTersedia("Hapus Data (Delete)", 5);
+                await hapusData() ;
                 break;
             case "6":
                 fiturBelumTersedia("Cari Data (Search)", 6);
