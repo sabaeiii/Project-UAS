@@ -317,6 +317,145 @@ function tampilPilihanLayanan(): void {
     }
 }
 
+// Memotong teks yang terlalu panjang agar kolom tabel tetap lurus.
+function potongTeks(teks: string, panjangMaks: number): string {
+    if (teks.length > panjangMaks) {
+        return teks.slice(0, panjangMaks - 2) + "..";
+    }
+    return teks;
+}
+
+// Mencetak array data dalam bentuk tabel dengan perulangan for.
+function cetakTabel(daftar: DataPenitipan[]): void {
+    const judul: string = "No ".padEnd(3) + " | " + "ID".padEnd(7) + " | " + "Nama Pemilik".padEnd(18) + " | " + "Kucing" + " | " + "Hari" + " | " + "Total Bayar".padStart(15) + " | " + "Status";
+    console.log(judul);
+    console.log("-".repeat(judul.length + 7));
+    for (let i: number = 0; i < daftar.length; i++) {
+        const data: DataPenitipan | undefined = daftar[i]; // bertipe undefined jika indeks di luar array
+        if (data === undefined) {
+            continue;
+        }
+        const rincian: RincianBiaya = hitungRincian(data);
+        const baris: string =
+            String(i + 1).padEnd(3) + " | " +
+            data.id.padEnd(7) + " | " +
+            potongTeks(data.namaPemilik, 18).padEnd(18) + " | " +
+            String(data.jumlahKucing).padStart(6) + " | " +
+            String(data.lamaPenitipan).padStart(4) + " | " +
+            formatRupiah(rincian.totalBayar).padStart(15) + " | " +
+            teksStatus(data);
+        console.log(baris);
+    }
+    console.log("-".repeat(judul.length + 7));
+}
+
+// Mencetak ringkasan jumlah data, jumlah kucing, data yang masih dititipkan, dan total tagihan.
+function cetakRingkasan(daftar: DataPenitipan[]): void {
+    let totalKucing: number = 0;
+    for (const data of daftar) {
+        totalKucing += data.jumlahKucing;
+    }
+    const totalTagihan: number = daftar.reduce((jumlah: number, data: DataPenitipan): number => jumlah + hitungRincian(data).totalBayar, 0);
+    const masihDititipkan: number = daftar.filter((data: DataPenitipan): boolean => !data.sudahDiambil).length;
+    cetakBaris("Jumlah data", daftar.length + " data");
+    cetakBaris("Total kucing", totalKucing + " ekor");
+    cetakBaris("Masih dititipkan", masihDititipkan + " data");
+    cetakBaris("Total tagihan", formatRupiah(totalTagihan));
+}
+
+// Fitur Read: menampilkan seluruh data dalam tabel beserta ringkasannya.
+function tampilSemuaData(): void {
+    console.log("\n=== DAFTAR SEMUA DATA PENITIPAN (READ) ===");
+    if (dataKosong()) {
+        return; // pesan data kosong sudah dicetak
+    }
+    cetakTabel(daftarPenitipan);
+    cetakRingkasan(daftarPenitipan);
+}
+
+// Fitur Read: menampilkan detail satu data berdasarkan ID.
+async function tampilDetailData(): Promise<void> {
+    console.log("\n=== DETAIL DATA BERDASARKAN ID (READ) ===");
+    if (dataKosong()) {
+        return;
+    }
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID (PTK-001 atau 1)"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    // find mengembalikan objek data yang cocok, atau undefined jika tidak ada
+    const ditemukan: DataPenitipan | undefined = daftarPenitipan.find((data: DataPenitipan): boolean => data.id === idCari);
+    if (ditemukan !== undefined) {
+        console.log("  Data ke-" + (indeks + 1) + " dari " + daftarPenitipan.length + " data.");
+        cetakRincian(ditemukan);
+    }
+}
+
+// Fitur Update: mengubah data berdasarkan ID. Enter pada kolom mana pun berarti kolom itu tidak diubah.
+async function ubahData(): Promise<void> {
+    console.log("\n=== UBAH DATA PENITIPAN (UPDATE) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa diubah
+    }
+    cetakTabel(daftarPenitipan); // tampilkan data agar pengguna mudah memilih ID
+    const idCari: string = await mintaIdPengguna(buatLabel("Masukkan ID yang akan diubah"));
+    // findIndex mengembalikan posisi data di array, atau -1 jika tidak ada
+    const indeks: number = daftarPenitipan.findIndex((data: DataPenitipan): boolean => data.id === idCari);
+    if (indeks === -1) {
+        console.log("  [!] Data dengan ID \"" + idCari + "\" tidak ditemukan.");
+        return;
+    }
+    const lama: DataPenitipan | undefined = daftarPenitipan[indeks]; // data lama berdasarkan indeks
+    if (lama === undefined) {
+        return; // pengaman tipe data: elemen array bisa bertipe undefined
+    }
+
+    console.log("\nData saat ini:");
+    cetakRincian(lama); // nilai lama ditampilkan sebelum diubah
+    console.log("Tekan Enter pada kolom yang tidak ingin diubah.\n");
+
+    // Setiap kolom ditanyakan dengan nilai lama sebagai bawaan, validasi tetap berlaku.
+    const nama: string = await bacaNama(buatLabel("Nama pemilik [" + lama.namaPemilik + "]"), lama.namaPemilik);
+    const jumlah: number = await bacaAngka(buatLabel("Jumlah kucing [" + lama.jumlahKucing + "] (1-" + MAKS_KUCING + ")"), 1, MAKS_KUCING, lama.jumlahKucing);
+    const lamaHari: number = await bacaAngka(buatLabel("Lama penitipan [" + lama.lamaPenitipan + "] (1-" + MAKS_HARI + ")"), 1, MAKS_HARI, lama.lamaPenitipan);
+    tampilPilihanMakanan();
+    const makanan: number = await bacaAngka(buatLabel("Pilih makanan [" + lama.pilihanMakanan + "] (1-" + JUMLAH_PILIHAN_MAKANAN + ")"), 1, JUMLAH_PILIHAN_MAKANAN, lama.pilihanMakanan);
+    tampilPilihanLayanan();
+    const layanan: number = await bacaAngka(buatLabel("Pilih layanan [" + lama.pilihanLayanan + "] (1-" + JUMLAH_PILIHAN_LAYANAN + ")"), 1, JUMLAH_PILIHAN_LAYANAN, lama.pilihanLayanan);
+    const sudahDiambil: boolean = await bacaYaTidak(buatLabel("Sudah diambil? (Y/N) [" + (lama.sudahDiambil ? "Y" : "N") + "]"), lama.sudahDiambil);
+
+    // Memeriksa apakah ada kolom yang benar-benar berubah (operator !== digabung ||).
+    const adaPerubahan: boolean =
+        nama !== lama.namaPemilik ||
+        jumlah !== lama.jumlahKucing ||
+        lamaHari !== lama.lamaPenitipan ||
+        makanan !== lama.pilihanMakanan ||
+        layanan !== lama.pilihanLayanan ||
+        sudahDiambil !== lama.sudahDiambil;
+
+    if (!adaPerubahan) {
+        console.log("\n[Info] Tidak ada perubahan data."); // semua kolom dilewati atau sama dengan nilai lama
+        return;
+    }
+
+    // Objek baru dibuat dari data lama (spread), lalu kolom yang berubah ditimpa; ID tetap sama.
+    const dataBaru: DataPenitipan = {
+        ...lama,
+        namaPemilik: nama,
+        jumlahKucing: jumlah,
+        lamaPenitipan: lamaHari,
+        pilihanMakanan: makanan,
+        pilihanLayanan: layanan,
+        sudahDiambil: sudahDiambil
+    };
+    daftarPenitipan[indeks] = dataBaru; // mengganti data lama pada posisi indeks yang sama
+    console.log("\n[OK] Data dengan ID " + dataBaru.id + " berhasil diubah.");
+    cetakRincian(dataBaru); // tampilkan hasil setelah diubah
+}
+
 // Data awal, input, validasi, dan menu utama
 
 // Data awal disimpan di memori (belum menggunakan database).
