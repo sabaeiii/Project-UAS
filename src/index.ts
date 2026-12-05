@@ -60,6 +60,7 @@ const JUMLAH_PILIHAN_MAKANAN: number = 3;
 const JUMLAH_PILIHAN_LAYANAN: number = 4;
 const MAKS_KUCING: number = 50;
 const MAKS_HARI: number = 365;
+const BATAS_HARGA_MAKS: number = 1000000000; // batas atas filter harga pada fitur pencarian
 
 const MENU_UTAMA: string[] = [
     "1. Tambah Data Penitipan        (Create)",
@@ -695,8 +696,8 @@ async function jalankanMenu(): Promise<void> {
             case "5":
                 await hapusData();
                 break;
-            case "6":
-                fiturBelumTersedia("Cari Data (Search)", 6);
+            case "6": // jika pilihan sama dengan "6"
+                await cariData();      // fitur Search
                 break;
             case "0":
                 berjalan = false;
