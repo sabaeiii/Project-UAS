@@ -241,7 +241,85 @@ async function hapusData(): Promise<void> {
         }
     }
 }
+// ---------------------------------------------------------------------
+// 3.4  FITUR SEARCH : PENCARIAN KATA KUNCI + FILTER
+// ---------------------------------------------------------------------
 
+// cocokStatus: memeriksa apakah data sesuai filter status (1 = semua, 2 = dititipkan, 3 = sudah diambil)
+function cocokStatus(data: DataPenitipan, modeStatus: number): boolean {
+    let cocok: boolean = true; // bawaan: cocok
+    switch (modeStatus) {
+        case 1: // jika pilihan sama dengan 1
+            cocok = true;                 // semua status diterima
+            break;
+        case 2: // jika pilihan sama dengan 2
+            cocok = !data.sudahDiambil;   // operator ! : hanya yang masih dititipkan
+            break;
+        case 3: // jika pilihan sama dengan 3
+            cocok = data.sudahDiambil;    // hanya yang sudah diambil
+            break;
+        default: // jika tidak ada case yang cocok
+            cocok = true;                 // mode tidak dikenal dianggap semua
+            break;
+    }
+    return cocok;
+}
+
+// namaFilterStatus: mengubah kode filter status menjadi teks untuk ditampilkan
+const namaFilterStatus = (modeStatus: number): string => {
+    if (modeStatus === 2) {
+        return "Masih dititipkan";
+    } else if (modeStatus === 3) {
+        return "Sudah diambil";
+    }
+    return "Semua";
+};
+
+// cariData: mencari data berdasarkan kata kunci (nama/ID, tidak sensitif huruf besar/kecil) dan filter tambahan
+async function cariData(): Promise<void> {
+    console.log("\n=== CARI DATA PENITIPAN (SEARCH) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa dicari
+    }
+    // kata kunci boleh kosong (artinya semua data); diubah ke huruf kecil agar tidak sensitif huruf besar/kecil
+    const kataKunci: string = (await tanya(buatLabel("Kata kunci nama/ID (Enter=semua)"))).trim().toLowerCase();
+
+    console.log("Filter status: 1. Semua   2. Masih dititipkan   3. Sudah diambil");
+    const modeStatus: number = await bacaAngka(buatLabel("Filter status (1-3, Enter=1)"), 1, 3, 1); // filter pertama: status
+
+    // filter kedua: rentang total bayar; Enter berarti tanpa batas
+    const hargaMin: number = await bacaAngka(buatLabel("Total bayar min. (Enter=0)"), 0, BATAS_HARGA_MAKS, 0);
+    const hargaMaks: number = await bacaAngka(buatLabel("Total bayar maks. (Enter=bebas)"), 0, BATAS_HARGA_MAKS, BATAS_HARGA_MAKS);
+
+    if (hargaMin > hargaMaks) {
+        console.log("  [!] Total bayar minimum tidak boleh lebih besar dari maksimum. Pencarian dibatalkan.");
+        return; // rentang harga tidak masuk akal
+    }
+
+    // filter menyaring array: hanya data yang memenuhi SEMUA syarat (kata kunci, status, rentang harga) yang dipertahankan
+    const hasil: DataPenitipan[] = daftarPenitipan.filter((data: DataPenitipan): boolean => {
+        const totalBayar: number = hitungRincian(data).totalBayar; // total bayar data ini
+        const cocokKata: boolean =
+            kataKunci === "" ||                                // tanpa kata kunci: semua cocok
+            data.namaPemilik.toLowerCase().includes(kataKunci) || // kata kunci ada di nama pemilik
+            data.id.toLowerCase().includes(kataKunci);            // atau kata kunci ada di ID
+        const cocokHarga: boolean = totalBayar >= hargaMin && totalBayar <= hargaMaks; // total bayar dalam rentang
+        return cocokKata && cocokStatus(data, modeStatus) && cocokHarga;               // semua syarat harus terpenuhi
+    });
+
+    // ringkasan kriteria pencarian agar hasil mudah dipahami
+    const teksKata: string = kataKunci === "" ? "(semua)" : "\"" + kataKunci + "\"";
+    console.log("\nKriteria -> Kata kunci: " + teksKata + " | Status: " + namaFilterStatus(modeStatus) +
+        " | Total bayar: " + formatRupiah(hargaMin) + " s.d. " + (hargaMaks === BATAS_HARGA_MAKS ? "tanpa batas" : formatRupiah(hargaMaks)));
+
+    if (hasil.length === 0) {
+        console.log("\n[!] Tidak ada data yang cocok dengan pencarian."); // pesan jika hasil kosong
+    } else {
+        console.log("\n[OK] Ditemukan " + hasil.length + " data dari " + daftarPenitipan.length + " data.\n"); // jumlah hasil
+        cetakTabel(hasil);      // tampilkan hasil dalam tabel
+        cetakRingkasan(hasil);  // tampilkan ringkasan hasil pencarian
+    }
+}
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
