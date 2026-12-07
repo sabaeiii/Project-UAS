@@ -61,6 +61,9 @@ const JUMLAH_PILIHAN_LAYANAN: number = 4;
 const MAKS_KUCING: number = 50;
 const MAKS_HARI: number = 365;
 
+// Batas atas total bayar pada pencarian. Jika kolom maksimum dikosongkan, nilai ini dipakai (tanpa batas).
+const BATAS_HARGA_MAKS: number = 1000000000;
+
 const MENU_UTAMA: string[] = [
     "1. Tambah Data Penitipan        (Create)",
     "2. Lihat Semua Data             (Read)",
@@ -241,6 +244,68 @@ async function hapusData(): Promise<void> {
     }
 }
 
+// Memeriksa apakah status data sesuai filter: 1 semua, 2 masih dititipkan, 3 sudah diambil.
+function cocokStatus(data: DataPenitipan, filterStatus: number): boolean {
+    let cocok: boolean = true;
+    switch (filterStatus) {
+        case 2:
+            cocok = !data.sudahDiambil;
+            break;
+        case 3:
+            cocok = data.sudahDiambil;
+            break;
+        default:
+            cocok = true;
+            break;
+    }
+    return cocok;
+}
+
+// Nama filter status untuk ditampilkan pada kriteria pencarian.
+const namaFilterStatus = (filterStatus: number): string => {
+    if (filterStatus === 2) {
+        return "Masih dititipkan";
+    } else if (filterStatus === 3) {
+        return "Sudah diambil";
+    }
+    return "Semua";
+};
+
+// Fitur Search: mencari data berdasarkan kata kunci nama/ID, filter status, dan rentang total bayar.
+// Enter pada kolom mana pun berarti kolom itu tidak dibatasi.
+async function cariData(): Promise<void> {
+    console.log("\n=== CARI DATA PENITIPAN (SEARCH) ===");
+    if (dataKosong()) {
+        return; // data kosong: tidak ada yang bisa dicari
+    }
+    console.log("Tekan Enter pada kolom yang tidak ingin dibatasi.\n");
+
+    // Kata kunci diubah ke huruf kecil agar pencarian tidak membedakan huruf besar/kecil.
+    const kataKunci: string = (await tanya(buatLabel("Kata kunci nama / ID"))).trim().replace(/\s+/g, " ").toLowerCase();
+    console.log("Filter status: 1. Semua  2. Masih dititipkan  3. Sudah diambil");
+    const filterStatus: number = await bacaAngka(buatLabel("Pilih filter status [1] (1-3)"), 1, 3, 1);
+    const minBayar: number = await bacaAngka(buatLabel("Total bayar minimum [0]"), 0, BATAS_HARGA_MAKS, 0);
+    const maksBayar: number = await bacaAngka(buatLabel("Total bayar maksimum [tanpa batas]"), 0, BATAS_HARGA_MAKS, BATAS_HARGA_MAKS);
+
+    if (minBayar > maksBayar) {
+        console.log("  [!] Rentang total bayar tidak valid: minimum tidak boleh lebih besar dari maksimum.");
+        return;
+    }
+
+    // Data dipertahankan hanya jika memenuhi kata kunci, filter status, dan rentang total bayar sekaligus.
+    const hasil: DataPenitipan[] = daftarPenitipan.filter((data: DataPenitipan): boolean => {
+        const cocokKataKunci: boolean = kataKunci === "" ||
+            data.namaPemilik.toLowerCase().includes(kataKunci) ||
+            data.id.toLowerCase().includes(kataKunci);
+        const totalBayar: number = hitungRincian(data).totalBayar;
+        const cocokRentang: boolean = totalBayar >= minBayar && totalBayar <= maksBayar;
+        return cocokKataKunci && cocokStatus(data, filterStatus) && cocokRentang;
+    });
+
+    cetakKriteriaPencarian(kataKunci, namaFilterStatus(filterStatus), minBayar, maksBayar === BATAS_HARGA_MAKS ? null : maksBayar);
+    cetakHasilPencarian(hasil, daftarPenitipan.length);
+}
+
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -363,6 +428,29 @@ function cetakRingkasan(daftar: DataPenitipan[]): void {
     cetakBaris("Total kucing", totalKucing + " ekor");
     cetakBaris("Masih dititipkan", masihDititipkan + " data");
     cetakBaris("Total tagihan", formatRupiah(totalTagihan));
+}
+
+// Mencetak kriteria pencarian yang dipakai. maksBayar bernilai null jika maksimum tidak dibatasi.
+function cetakKriteriaPencarian(kataKunci: string, namaStatus: string, minBayar: number, maksBayar: number | null): void {
+    let teksMaks: string = "tanpa batas";
+    if (maksBayar !== null) {
+        teksMaks = formatRupiah(maksBayar);
+    }
+    console.log("\nKriteria pencarian:");
+    cetakBaris("Kata kunci", kataKunci === "" ? "(semua)" : kataKunci);
+    cetakBaris("Filter status", namaStatus);
+    cetakBaris("Total bayar", formatRupiah(minBayar) + " s.d. " + teksMaks);
+}
+
+// Mencetak hasil pencarian: jumlah data ditemukan, tabel, dan ringkasan. Jika kosong, tampilkan pesan.
+function cetakHasilPencarian(hasil: DataPenitipan[], totalData: number): void {
+    if (hasil.length === 0) {
+        console.log("\n  [!] Tidak ada data yang cocok dengan pencarian.");
+        return;
+    }
+    console.log("\nDitemukan " + hasil.length + " dari " + totalData + " data.");
+    cetakTabel(hasil);
+    cetakRingkasan(hasil);
 }
 
 // Fitur Read: menampilkan seluruh data dalam tabel beserta ringkasannya.
@@ -667,11 +755,6 @@ function tampilMenu(): void {
     console.log("--------------------------------------------------");
 }
 
-// Pengganti sementara untuk fitur yang dikerjakan pada progress berikutnya.
-function fiturBelumTersedia(namaFitur: string, progressKe: number): void {
-    console.log("\n[Info] Fitur " + namaFitur + " akan tersedia pada Progress " + progressKe + ".");
-}
-
 // Menu ditampilkan berulang sampai pengguna memilih 0.
 async function jalankanMenu(): Promise<void> {
     let berjalan: boolean = true;
@@ -696,7 +779,7 @@ async function jalankanMenu(): Promise<void> {
                 await hapusData();
                 break;
             case "6":
-                fiturBelumTersedia("Cari Data (Search)", 6);
+                await cariData();
                 break;
             case "0":
                 berjalan = false;
