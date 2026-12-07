@@ -444,6 +444,29 @@ function cetakRingkasan(daftar: DataPenitipan[]): void {
     cetakBaris("Total tagihan", formatRupiah(totalTagihan));
 }
 
+// Mencetak kriteria pencarian yang dipakai. maksBayar bernilai null jika maksimum tidak dibatasi.
+function cetakKriteriaPencarian(kataKunci: string, namaStatus: string, minBayar: number, maksBayar: number | null): void {
+    let teksMaks: string = "tanpa batas";
+    if (maksBayar !== null) {
+        teksMaks = formatRupiah(maksBayar);
+    }
+    console.log("\nKriteria pencarian:");
+    cetakBaris("Kata kunci", kataKunci === "" ? "(semua)" : kataKunci);
+    cetakBaris("Filter status", namaStatus);
+    cetakBaris("Total bayar", formatRupiah(minBayar) + " s.d. " + teksMaks);
+}
+
+// Mencetak hasil pencarian: jumlah data ditemukan, tabel, dan ringkasan. Jika kosong, tampilkan pesan.
+function cetakHasilPencarian(hasil: DataPenitipan[], totalData: number): void {
+    if (hasil.length === 0) {
+        console.log("\n  [!] Tidak ada data yang cocok dengan pencarian.");
+        return;
+    }
+    console.log("\nDitemukan " + hasil.length + " dari " + totalData + " data.");
+    cetakTabel(hasil);
+    cetakRingkasan(hasil);
+}
+
 // Fitur Read: menampilkan seluruh data dalam tabel beserta ringkasannya.
 function tampilSemuaData(): void {
     console.log("\n=== DAFTAR SEMUA DATA PENITIPAN (READ) ===");
@@ -625,6 +648,30 @@ async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number, 
         }
     }
     return hasil;
+}
+
+// Membaca jawaban Y/N dan mengulang sampai jawaban valid.
+// nilaiBawaan dipakai saat Update (Enter = nilai lama); jika null, jawaban wajib diisi (konfirmasi Delete).
+async function bacaYaTidak(pertanyaan: string, nilaiBawaan: boolean | null = null): Promise<boolean> {
+    let jawaban: boolean = false;
+    let valid: boolean = false;
+    do {
+        // do...while: pertanyaan minimal ditanyakan satu kali
+        const teks: string = (await tanya(pertanyaan)).trim().toLowerCase(); // huruf kecil agar tidak sensitif huruf besar/kecil
+        if (teks === "y" || teks === "ya") {
+            jawaban = true;
+            valid = true;
+        } else if (teks === "n" || teks === "tidak") {
+            jawaban = false;
+            valid = true;
+        } else if (teks === "" && nilaiBawaan !== null) {
+            jawaban = nilaiBawaan; // Enter berarti memakai nilai bawaan
+            valid = true;
+        } else {
+            console.log("  [!] Jawab dengan Y (ya) atau N (tidak).");
+        }
+    } while (!valid); // ulangi selama jawaban belum valid
+    return jawaban;
 }
 
 // Membaca jawaban Y/N dan mengulang sampai jawaban valid.
