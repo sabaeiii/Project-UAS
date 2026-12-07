@@ -19,9 +19,9 @@ Aplikasi console berbasis TypeScript untuk membantu kasir penitipan kucing yang 
 
 | Nama | Akun GitHub | Fitur / Bagian Kode yang Dikerjakan | Link Pull Request Utama |
 |------|-------------|--------------------------------------|--------------------------|
-| Dety Anggi Agustin Br Tarigan | @detyanggiagustin-dot | Setup, tipe data, data awal (seed), fungsi input, dan validasi, fitur CREATE, menu utama (loop) | https://github.com/sabaeiii/Project-UAS/pull/3 |
-| Isna Miftahul Azizah | @mitaaazizah | Logika biaya dan diskon (materi UTS), fitur DELETE dan fitur SEARCH (kata kunci + filter) | https://github.com/sabaeiii/Project-UAS/pull/4 |
-| Raynar Valdis Rasheesa | @sabaeiii | Fungsi tampilan, fitur READ (semua data, detail per ID, ringkasan) dan fitur UPDATE | https://github.com/sabaeiii/Project-UAS/pull/2 |
+| Dety Anggi Agustin Br Tarigan | @detyanggiagustin-dot | Setup, tipe data, data awal (seed), fungsi input, dan validasi, fitur CREATE, menu utama (loop) |https://github.com/sabaeiii/Project-UAS/pull/3 https://github.com/sabaeiii/Project-UAS/pull/12 https://github.com/sabaeiii/Project-UAS/pull/15 https://github.com/sabaeiii/Project-UAS/pull/17 |
+| Isna Miftahul Azizah | @mitaaazizah | Logika biaya dan diskon (materi UTS), fitur DELETE dan fitur SEARCH (kata kunci + filter) | https://github.com/sabaeiii/Project-UAS/pull/4 https://github.com/sabaeiii/Project-UAS/pull/5 https://github.com/sabaeiii/Project-UAS/pull/14 https://github.com/sabaeiii/Project-UAS/pull/18|
+| Raynar Valdis Rasheesa | @sabaeiii | Fungsi tampilan, fitur READ (semua data, detail per ID, ringkasan) dan fitur UPDATE | https://github.com/sabaeiii/Project-UAS/pull/2 https://github.com/sabaeiii/Project-UAS/pull/11 https://github.com/sabaeiii/Project-UAS/pull/13 https://github.com/sabaeiii/Project-UAS/pull/19|
 
 ## Daftar Fitur
 
