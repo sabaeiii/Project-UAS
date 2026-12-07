@@ -60,7 +60,9 @@ const JUMLAH_PILIHAN_MAKANAN: number = 3;
 const JUMLAH_PILIHAN_LAYANAN: number = 4;
 const MAKS_KUCING: number = 50;
 const MAKS_HARI: number = 365;
-const BATAS_HARGA_MAKS: number = 1000000000; // batas atas filter harga pada fitur pencarian
+
+// Batas atas total bayar pada pencarian. Jika kolom maksimum dikosongkan, nilai ini dipakai (tanpa batas).
+const BATAS_HARGA_MAKS: number = 1000000000;
 
 const MENU_UTAMA: string[] = [
     "1. Tambah Data Penitipan        (Create)",
@@ -241,85 +243,69 @@ async function hapusData(): Promise<void> {
         }
     }
 }
-// ---------------------------------------------------------------------
-// 3.4  FITUR SEARCH : PENCARIAN KATA KUNCI + FILTER
-// ---------------------------------------------------------------------
 
-// cocokStatus: memeriksa apakah data sesuai filter status (1 = semua, 2 = dititipkan, 3 = sudah diambil)
-function cocokStatus(data: DataPenitipan, modeStatus: number): boolean {
-    let cocok: boolean = true; // bawaan: cocok
-    switch (modeStatus) {
-        case 1: // jika pilihan sama dengan 1
-            cocok = true;                 // semua status diterima
+// Memeriksa apakah status data sesuai filter: 1 semua, 2 masih dititipkan, 3 sudah diambil.
+function cocokStatus(data: DataPenitipan, filterStatus: number): boolean {
+    let cocok: boolean = true;
+    switch (filterStatus) {
+        case 2:
+            cocok = !data.sudahDiambil;
             break;
-        case 2: // jika pilihan sama dengan 2
-            cocok = !data.sudahDiambil;   // operator ! : hanya yang masih dititipkan
+        case 3:
+            cocok = data.sudahDiambil;
             break;
-        case 3: // jika pilihan sama dengan 3
-            cocok = data.sudahDiambil;    // hanya yang sudah diambil
-            break;
-        default: // jika tidak ada case yang cocok
-            cocok = true;                 // mode tidak dikenal dianggap semua
+        default:
+            cocok = true;
             break;
     }
     return cocok;
 }
 
-// namaFilterStatus: mengubah kode filter status menjadi teks untuk ditampilkan
-const namaFilterStatus = (modeStatus: number): string => {
-    if (modeStatus === 2) {
+// Nama filter status untuk ditampilkan pada kriteria pencarian.
+const namaFilterStatus = (filterStatus: number): string => {
+    if (filterStatus === 2) {
         return "Masih dititipkan";
-    } else if (modeStatus === 3) {
+    } else if (filterStatus === 3) {
         return "Sudah diambil";
     }
     return "Semua";
 };
 
-// cariData: mencari data berdasarkan kata kunci (nama/ID, tidak sensitif huruf besar/kecil) dan filter tambahan
+// Fitur Search: mencari data berdasarkan kata kunci nama/ID, filter status, dan rentang total bayar.
+// Enter pada kolom mana pun berarti kolom itu tidak dibatasi.
 async function cariData(): Promise<void> {
     console.log("\n=== CARI DATA PENITIPAN (SEARCH) ===");
     if (dataKosong()) {
         return; // data kosong: tidak ada yang bisa dicari
     }
-    // kata kunci boleh kosong (artinya semua data); diubah ke huruf kecil agar tidak sensitif huruf besar/kecil
-    const kataKunci: string = (await tanya(buatLabel("Kata kunci nama/ID (Enter=semua)"))).trim().toLowerCase();
+    console.log("Tekan Enter pada kolom yang tidak ingin dibatasi.\n");
 
-    console.log("Filter status: 1. Semua   2. Masih dititipkan   3. Sudah diambil");
-    const modeStatus: number = await bacaAngka(buatLabel("Filter status (1-3, Enter=1)"), 1, 3, 1); // filter pertama: status
+    // Kata kunci diubah ke huruf kecil agar pencarian tidak membedakan huruf besar/kecil.
+    const kataKunci: string = (await tanya(buatLabel("Kata kunci nama / ID"))).trim().replace(/\s+/g, " ").toLowerCase();
+    console.log("Filter status: 1. Semua  2. Masih dititipkan  3. Sudah diambil");
+    const filterStatus: number = await bacaAngka(buatLabel("Pilih filter status [1] (1-3)"), 1, 3, 1);
+    const minBayar: number = await bacaAngka(buatLabel("Total bayar minimum [0]"), 0, BATAS_HARGA_MAKS, 0);
+    const maksBayar: number = await bacaAngka(buatLabel("Total bayar maksimum [tanpa batas]"), 0, BATAS_HARGA_MAKS, BATAS_HARGA_MAKS);
 
-    // filter kedua: rentang total bayar; Enter berarti tanpa batas
-    const hargaMin: number = await bacaAngka(buatLabel("Total bayar min. (Enter=0)"), 0, BATAS_HARGA_MAKS, 0);
-    const hargaMaks: number = await bacaAngka(buatLabel("Total bayar maks. (Enter=bebas)"), 0, BATAS_HARGA_MAKS, BATAS_HARGA_MAKS);
-
-    if (hargaMin > hargaMaks) {
-        console.log("  [!] Total bayar minimum tidak boleh lebih besar dari maksimum. Pencarian dibatalkan.");
-        return; // rentang harga tidak masuk akal
+    if (minBayar > maksBayar) {
+        console.log("  [!] Rentang total bayar tidak valid: minimum tidak boleh lebih besar dari maksimum.");
+        return;
     }
 
-    // filter menyaring array: hanya data yang memenuhi SEMUA syarat (kata kunci, status, rentang harga) yang dipertahankan
+    // Data dipertahankan hanya jika memenuhi kata kunci, filter status, dan rentang total bayar sekaligus.
     const hasil: DataPenitipan[] = daftarPenitipan.filter((data: DataPenitipan): boolean => {
-        const totalBayar: number = hitungRincian(data).totalBayar; // total bayar data ini
-        const cocokKata: boolean =
-            kataKunci === "" ||                                // tanpa kata kunci: semua cocok
-            data.namaPemilik.toLowerCase().includes(kataKunci) || // kata kunci ada di nama pemilik
-            data.id.toLowerCase().includes(kataKunci);            // atau kata kunci ada di ID
-        const cocokHarga: boolean = totalBayar >= hargaMin && totalBayar <= hargaMaks; // total bayar dalam rentang
-        return cocokKata && cocokStatus(data, modeStatus) && cocokHarga;               // semua syarat harus terpenuhi
+        const cocokKataKunci: boolean = kataKunci === "" ||
+            data.namaPemilik.toLowerCase().includes(kataKunci) ||
+            data.id.toLowerCase().includes(kataKunci);
+        const totalBayar: number = hitungRincian(data).totalBayar;
+        const cocokRentang: boolean = totalBayar >= minBayar && totalBayar <= maksBayar;
+        return cocokKataKunci && cocokStatus(data, filterStatus) && cocokRentang;
     });
 
-    // ringkasan kriteria pencarian agar hasil mudah dipahami
-    const teksKata: string = kataKunci === "" ? "(semua)" : "\"" + kataKunci + "\"";
-    console.log("\nKriteria -> Kata kunci: " + teksKata + " | Status: " + namaFilterStatus(modeStatus) +
-        " | Total bayar: " + formatRupiah(hargaMin) + " s.d. " + (hargaMaks === BATAS_HARGA_MAKS ? "tanpa batas" : formatRupiah(hargaMaks)));
-
-    if (hasil.length === 0) {
-        console.log("\n[!] Tidak ada data yang cocok dengan pencarian."); // pesan jika hasil kosong
-    } else {
-        console.log("\n[OK] Ditemukan " + hasil.length + " data dari " + daftarPenitipan.length + " data.\n"); // jumlah hasil
-        cetakTabel(hasil);      // tampilkan hasil dalam tabel
-        cetakRingkasan(hasil);  // tampilkan ringkasan hasil pencarian
-    }
+    cetakKriteriaPencarian(kataKunci, namaFilterStatus(filterStatus), minBayar, maksBayar === BATAS_HARGA_MAKS ? null : maksBayar);
+    cetakHasilPencarian(hasil, daftarPenitipan.length);
 }
+
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -674,30 +660,6 @@ async function bacaYaTidak(pertanyaan: string, nilaiBawaan: boolean | null = nul
     return jawaban;
 }
 
-// Membaca jawaban Y/N dan mengulang sampai jawaban valid.
-// nilaiBawaan dipakai saat Update (Enter = nilai lama); jika null, jawaban wajib diisi (konfirmasi Delete).
-async function bacaYaTidak(pertanyaan: string, nilaiBawaan: boolean | null = null): Promise<boolean> {
-    let jawaban: boolean = false;
-    let valid: boolean = false;
-    do {
-        // do...while: pertanyaan minimal ditanyakan satu kali
-        const teks: string = (await tanya(pertanyaan)).trim().toLowerCase(); // huruf kecil agar tidak sensitif huruf besar/kecil
-        if (teks === "y" || teks === "ya") {
-            jawaban = true;
-            valid = true;
-        } else if (teks === "n" || teks === "tidak") {
-            jawaban = false;
-            valid = true;
-        } else if (teks === "" && nilaiBawaan !== null) {
-            jawaban = nilaiBawaan; // Enter berarti memakai nilai bawaan
-            valid = true;
-        } else {
-            console.log("  [!] Jawab dengan Y (ya) atau N (tidak).");
-        }
-    } while (!valid); // ulangi selama jawaban belum valid
-    return jawaban;
-}
-
 // Membuat ID baru (PTK-007, PTK-008, dan seterusnya). Jika ID sudah dipakai, nomor dinaikkan lagi.
 function buatIdBaru(): string {
     let idBaru: string = "";
@@ -793,11 +755,6 @@ function tampilMenu(): void {
     console.log("--------------------------------------------------");
 }
 
-// Pengganti sementara untuk fitur yang dikerjakan pada progress berikutnya.
-function fiturBelumTersedia(namaFitur: string, progressKe: number): void {
-    console.log("\n[Info] Fitur " + namaFitur + " akan tersedia pada Progress " + progressKe + ".");
-}
-
 // Menu ditampilkan berulang sampai pengguna memilih 0.
 async function jalankanMenu(): Promise<void> {
     let berjalan: boolean = true;
@@ -821,8 +778,8 @@ async function jalankanMenu(): Promise<void> {
             case "5":
                 await hapusData();
                 break;
-            case "6": // jika pilihan sama dengan "6"
-                await cariData();      // fitur Search
+            case "6":
+                await cariData();
                 break;
             case "0":
                 berjalan = false;
