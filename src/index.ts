@@ -212,6 +212,7 @@ function hitungRincian(data: DataPenitipan): RincianBiaya {
         dapatDiskon: dapatDiskon
     };
 }
+
 // Fitur Delete: menghapus data berdasarkan ID setelah konfirmasi Y/N (memakai findIndex dan splice).
 async function hapusData(): Promise<void> {
     console.log("\n=== HAPUS DATA PENITIPAN (DELETE) ===");
@@ -239,6 +240,7 @@ async function hapusData(): Promise<void> {
         }
     }
 }
+
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -517,7 +519,8 @@ function buatLabel(teks: string): string {
 }
 
 // Membaca nama pemilik dan mengulang sampai input valid.
-async function bacaNama(pertanyaan: string): Promise<string> {
+// nilaiLama dipakai saat Update: jika diisi, menekan Enter berarti nama tidak diubah.
+async function bacaNama(pertanyaan: string, nilaiLama: string | null = null): Promise<string> {
     let hasil: string = "";
     let valid: boolean = false;
     while (!valid) {
@@ -540,13 +543,17 @@ async function bacaNama(pertanyaan: string): Promise<string> {
 }
 
 // Membaca bilangan bulat dalam rentang minimal sampai maksimal dan mengulang sampai input valid.
-async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number): Promise<number> {
+// nilaiBawaan dipakai saat Update: jika diisi, menekan Enter berarti memakai nilai lama.
+async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number, nilaiBawaan: number | null = null): Promise<number> {
     let hasil: number = 0;
     let valid: boolean = false;
     while (!valid) {
         const teks: string = (await tanya(pertanyaan)).trim();
         const angka: number = Number(teks); // bernilai NaN jika teks bukan angka
-        if (teks === "") {
+        if (teks === "" && nilaiBawaan !== null) {
+            hasil = nilaiBawaan; // Enter berarti memakai nilai lama
+            valid = true;
+        } else if (teks === "") {
             console.log("  [!] Input tidak boleh kosong.");
         } else if (Number.isNaN(angka) || !/^-?\d+(\.\d+)?$/.test(teks)) {
             console.log("  [!] \"" + teks + "\" bukan angka yang valid.");
@@ -562,6 +569,7 @@ async function bacaAngka(pertanyaan: string, minimal: number, maksimal: number):
         }
     }
     return hasil;
+}
 
 // Membaca jawaban Y/N dan mengulang sampai jawaban valid.
 // nilaiBawaan dipakai saat Update (Enter = nilai lama); jika null, jawaban wajib diisi (konfirmasi Delete).
@@ -729,10 +737,10 @@ async function jalankanMenu(): Promise<void> {
                 await tampilDetailData();
                 break;
             case "4":
-                fiturBelumTersedia("Ubah Data (Update)", 5);
+                await ubahData();
                 break;
             case "5":
-                fiturBelumTersedia("Hapus Data (Delete)", 5);
+                await hapusData();
                 break;
             case "6":
                 fiturBelumTersedia("Cari Data (Search)", 6);
