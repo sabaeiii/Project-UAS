@@ -6,7 +6,7 @@ Aplikasi console berbasis TypeScript untuk membantu petugas (kasir/admin) tempat
 **Program Studi:** Teknologi Informasi — Fakultas Vokasi, Universitas Brawijaya  
 **Kelas / Kelompok:** T1-D / Kelompok 2  
 **Dosen Pengampu:** Salnan Ratih Asriningtias, ST., MT.  
-**Repository GitHub:** [https://github.com/sabaeiii/Project-UAS](https://github.com/sabaeiii/Project-UAS)[cite: 1]
+**Repository GitHub:** [https://github.com/sabaeiii/Project-UAS](https://github.com/sabaeiii/Project-UAS)
 
 ---
 
@@ -33,31 +33,32 @@ Aplikasi console berbasis TypeScript untuk membantu petugas (kasir/admin) tempat
 ## Daftar Fitur
 
 1. **Menu Utama Berulang:** Navigasi menu interaktif (pilihan `0`–`6`) yang terus berjalan hingga pengguna memilih keluar (`0`).
-2. **Tambah Data Penitipan (`Create`):** Menambahkan transaksi baru dengan ID otomatis (`PTK-001`, `PTK-002`, dst.) serta validasi ketat pada setiap input[cite: 1].
-3. **Lihat Semua Data (`Read`):** Menampilkan seluruh transaksi dalam format tabel beserta ringkasan (jumlah data, total kucing, jumlah yang masih dititipkan, dan total tagihan)[cite: 1].
-4. **Lihat Detail Berdasarkan ID (`Read`):** Menampilkan informasi lengkap beserta rincian perhitungan biaya dan diskon untuk satu transaksi tertentu (mendukung input format `PTK-001`, `ptk-1`, maupun `1`)[cite: 1].
-5. **Ubah Data (`Update`):** Memperbarui data transaksi yang ada (nama pemilik, jumlah kucing, lama penitipan, pilihan makanan, pilihan layanan, dan status penjemputan) dengan opsi menekan `Enter` untuk mempertahankan nilai lama[cite: 1].
-6. **Hapus Data (`Delete`):** Menghapus transaksi berdasarkan ID dengan pratinjau data dan konfirmasi wajib `Y/N`[cite: 1].
-7. **Cari Data (`Search`):** Menyaring transaksi berdasarkan kombinasi kata kunci (nama pemilik/ID), filter status (`Semua`, `Masih dititipkan`, `Sudah diambil`), dan rentang total bayar (minimum & maksimum)[cite: 1].
+2. **Tambah Data Penitipan (`Create`):** Menambahkan transaksi baru dengan ID otomatis (`PTK-001`, `PTK-002`, dst.) serta validasi ketat pada setiap input.
+3. **Lihat Semua Data (`Read`):** Menampilkan seluruh transaksi dalam format tabel beserta ringkasan (jumlah data, total kucing, jumlah yang masih dititipkan, dan total tagihan).
+4. **Lihat Detail Berdasarkan ID (`Read`):** Menampilkan informasi lengkap beserta rincian perhitungan biaya dan diskon untuk satu transaksi tertentu (mendukung input format `PTK-001`, `ptk-1`, maupun `1`).
+5. **Ubah Data (`Update`):** Memperbarui data transaksi yang ada (nama pemilik, jumlah kucing, lama penitipan, pilihan makanan, pilihan layanan, dan status penjemputan) dengan opsi menekan `Enter` untuk mempertahankan nilai lama.
+6. **Hapus Data (`Delete`):** Menghapus transaksi berdasarkan ID dengan pratinjau data dan konfirmasi wajib `Y/N`.
+7. **Cari Data (`Search`):** Menyaring transaksi berdasarkan kombinasi kata kunci (nama pemilik/ID), filter status (`Semua`, `Masih dititipkan`, `Sudah diambil`), dan rentang total bayar (minimum & maksimum).
 
 ---
 
 ## Aturan Tarif dan Diskon
 
 ### 1. Tarif Dasar & Pilihan Makanan
-* **Biaya Penitipan Dasar:** `Rp30.000` / kucing / hari[cite: 1]
+* **Biaya Penitipan Dasar:** `Rp30.000` / kucing / hari
 * **Pilihan Makanan:**
   1. Makanan sendiri: `Rp0` / kucing / hari
   2. Makanan penitipan standar: `Rp10.000` / kucing / hari
-  3. Makanan penitipan premium: `Rp20.000` / kucing / hari[cite: 1]
+  3. Makanan penitipan premium: `Rp20.000` / kucing / hari
 
 ### 2. Pilihan Layanan Tambahan (Per Kucing)
 1. Tidak memakai layanan: `Rp0`
 2. Grooming: `Rp25.000`
 3. Potong kuku: `Rp10.000`
-4. Grooming dan potong kuku: `Rp30.000`[cite: 1]
+4. Grooming dan potong kuku: `Rp30.000`
 
 ### 3. Ketentuan Diskon
-* **Diskon 10%:** Penitipan **3 sampai 5 ekor kucing** dengan lama penitipan **7 sampai 14 hari**[cite: 1].
-* **Diskon 15%:** Penitipan **lebih dari 5 ekor kucing** dengan lama penitipan **minimal 15 hari**[cite: 1].
-* **Diskon 0%:** Selain kedua kondisi di atas[cite: 1].
+* **Diskon 10%:** Penitipan **3 sampai 5 ekor kucing** dengan lama penitipan **7 sampai 14 hari**.
+* **Diskon 15%:** Penitipan **lebih dari 5 ekor kucing** dengan lama penitipan **minimal 15 hari**.
+* **Diskon 0%:** Selain kedua kondisi di atas.
+* 
