@@ -1,3 +1,20 @@
+// ===========================================================================
+// SISTEM MANAJEMEN PENITIPAN KUCING
+// UAS Pemrograman Dasar - Kelas T1-D - Kelompok 2
+//
+// Pembagian tugas (jobdesk):
+// 1. Dety Anggi Agustin Br Tarigan (263140700111017)
+//    Setup, tipe data, data awal (seed), fungsi input dan validasi,
+//    fitur CREATE, dan menu utama (perulangan menu).
+// 2. Isna Miftahul Azizah (263140700111018)
+//    Logika biaya dan diskon (materi UTS), fitur DELETE, dan fitur SEARCH
+//    (kata kunci + filter).
+// 3. Raynar Valdis Rasheesa (263140701111048)
+//    Fungsi tampilan, fitur READ (semua data, detail per ID, ringkasan),
+//    fitur UPDATE, serta penggabungan (merge) kode seluruh anggota.
+// ===========================================================================
+
+// ===== BLOK DETY: setup input, tipe data, dan konstanta =====
 import * as readline from 'readline';
 
 const rl: readline.Interface = readline.createInterface({
@@ -74,6 +91,7 @@ const MENU_UTAMA: string[] = [
     "0. Keluar"
 ];
 
+// ===== BLOK ISNA: perhitungan biaya dan diskon, fitur DELETE, fitur SEARCH =====
 // Perhitungan biaya dan diskon
 
 // Harga makanan per kucing per hari.
@@ -306,6 +324,7 @@ async function cariData(): Promise<void> {
     cetakHasilPencarian(hasil, daftarPenitipan.length);
 }
 
+// ===== BLOK RAYNAR: format dan tampilan, fitur READ, fitur UPDATE =====
 // Format dan tampilan
 
 // Arrow function untuk memformat angka menjadi rupiah dengan titik pemisah ribuan.
@@ -546,6 +565,7 @@ async function ubahData(): Promise<void> {
     cetakRincian(dataBaru); // tampilkan hasil setelah diubah
 }
 
+// ===== BLOK DETY: data awal, input, validasi, fitur CREATE, dan menu utama =====
 // Data awal, input, validasi, dan menu utama
 
 // Data awal disimpan di memori (belum menggunakan database).
