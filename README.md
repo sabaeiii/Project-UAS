@@ -61,4 +61,3 @@ Aplikasi console berbasis TypeScript untuk membantu petugas (kasir/admin) tempat
 * **Diskon 10%:** Penitipan **3 sampai 5 ekor kucing** dengan lama penitipan **7 sampai 14 hari**.
 * **Diskon 15%:** Penitipan **lebih dari 5 ekor kucing** dengan lama penitipan **minimal 15 hari**.
 * **Diskon 0%:** Selain kedua kondisi di atas.
-* 
